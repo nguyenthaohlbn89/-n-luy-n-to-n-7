@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MATH7 HERO - Ôn tập cuối kỳ II Toán 7</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <!-- Icons (Phosphor) -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#173B73',
+                        secondary: '#F7B801',
+                        accent: '#FF4F81',
+                        bglight: '#FFF8F3',
+                        success: '#10B981',
+                        danger: '#EF4444'
+                    },
+                    fontFamily: {
+                        sans: ['Nunito', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'brutal': '4px 4px 0px 0px rgba(23, 59, 115, 1)',
+                        'brutal-sm': '2px 2px 0px 0px rgba(23, 59, 115, 1)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- MathJax for LaTeX -->
+    <script>
+        MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] },
+            startup: { typeset: false } // We will trigger it manually in React
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+    <!-- React & Babel -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Framer Motion & Confetti -->
+    <script src="https://unpkg.com/framer-motion@10.16.4/dist/framer-motion.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        body { background-color: #FFF8F3; overflow-x: hidden; }
+        .latex-container * { font-family: 'Nunito', sans-serif !important; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 10px;}
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px;}
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo, useRef } = React;
+        const { motion, AnimatePresence } = window.Motion;
+
+        // --- QUESTION DATABASE ---
+        // 3 Topics, 20 questions each = 60 questions total.
+        // Distribution per topic: 10 Multiple, 5 Fill, 5 Matching.
+        // Levels: 8 Nhận biết, 7 Thông hiểu, 5 Vận dụng.
+
+        const topicsMeta = [
+            { id: 'algebra', title: 'Đa thức và Biểu thức', icon: 'ph-math-operations', color: 'bg-blue-100 text-blue-600', theory: ['Đơn thức là biểu thức đại số chỉ gồm 1 số, 1 biến hoặc 1 tích giữa các số và các biến.', 'Hệ số là phần số của đơn thức.', 'Bậc của đa thức là bậc của hạng tử có bậc cao nhất trong dạng thu gọn.', 'Nghiệm của đa thức một biến là giá trị của biến làm cho đa thức bằng 0.'] },
+            { id: 'geometry', title: 'Hình học Tam giác', icon: 'ph-triangle', color: 'bg-green-100 text-green-600', theory: ['Tổng ba góc của một tam giác bằng 180°.', 'Tam giác cân là tam giác có hai cạnh bằng nhau.', 'Tam giác vuông có một góc bằng 90°. Bình phương cạnh huyền bằng tổng bình phương hai cạnh góc vuông (Pytago).', 'Bất đẳng thức tam giác: Tổng độ dài hai cạnh bất kỳ luôn lớn hơn độ dài cạnh còn lại.'] },
+            { id: 'statistics', title: 'Xác suất & Thống kê', icon: 'ph-dice-five', color: 'bg-purple-100 text-purple-600', theory: ['Biến cố chắc chắn là biến cố luôn xảy ra (Xác suất = 1).', 'Biến cố không thể là biến cố không bao giờ xảy ra (Xác suất = 0).', 'Xác suất của biến cố = (Số kết quả thuận lợi) / (Tổng số kết quả có thể xảy ra).', 'Thống kê giúp thu thập, phân tích và biểu diễn dữ liệu.'] }
+        ];
+
+        const questionsData = [
+            // ================= CHỦ ĐỀ 1: ĐA THỨC (20 Câu) =================
+            // Nhận biết (8 câu: 5 trắc nghiệm, 2 điền khuyết, 1 ghép nối)
+            { id: 'a1', topic: 'algebra', level: 'nhanbiet', type: 'multiple', question: 'Biểu thức nào sau đây là đơn thức?', choices: ['$3x+y$', '$2x^2y$', '$\\frac{1}{x}$', '$x-2$'], answer: '$2x^2y$', explanation: 'Đơn thức là biểu thức chỉ gồm 1 tích giữa các số và các biến.' },
+            { id: 'a2', topic: 'algebra', level: 'nhanbiet', type: 'multiple', question: 'Đa thức nào sau đây là đa thức một biến?', choices: ['$xy+x^2$', '$x^2+\\frac{1}{x}$', '$x^3-2x+3$', '$xyz-yz$'], answer: '$x^3-2x+3$', explanation: 'Đa thức một biến chỉ chứa duy nhất một loại biến (ở đây là x).' },
+            { id: 'a3', topic: 'algebra', level: 'nhanbiet', type: 'multiple', question: 'Hệ số của đơn thức $-5x^3y^2$ là:', choices: ['$5$', '$-5$', '$3$', '$2$'], answer: '$-5$', explanation: 'Hệ số là phần số đứng trước phần biến.' },
+            { id: 'a4', topic: 'algebra', level: 'nhanbiet', type: 'multiple', question: 'Bậc của đơn thức $4x^2y^3$ là:', choices: ['$2$', '$3$', '$4$', '$5$'], answer: '$5$', explanation: 'Bậc của đơn thức là tổng số mũ của các biến ($2+3=5$).' },
+            { id: 'a5', topic: 'algebra', level: 'nhanbiet', type: 'multiple', question: 'Nghiệm của đa thức $P(x) = x - 5$ là:', choices: ['$0$', '$1$', '$-5$', '$5$'], answer: '$5$', explanation: 'Cho $x - 5 = 0 \\Rightarrow x = 5$.' },
+            { id: 'a6', topic: 'algebra', level: 'nhanbiet', type: 'fill', question: 'Phần hệ số của đơn thức $12x^4y$ là ___', answer: '12', explanation: 'Số đứng đầu đơn thức chính là hệ số.' },
+            { id: 'a7', topic: 'algebra', level: 'nhanbiet', type: 'fill', question: 'Đa thức $P(x) = 3x - 3$ có nghiệm $x = $ ___', answer: '1', explanation: '$3x - 3 = 0 \\Rightarrow 3x = 3 \\Rightarrow x = 1$.' },
+            { id: 'a8', topic: 'algebra', level: 'nhanbiet', type: 'matching', question: 'Ghép nối các khái niệm cho đúng:', pairs: [{left: 'Đơn thức', right: 'Chỉ chứa phép nhân'}, {left: 'Đa thức', right: 'Tổng các đơn thức'}, {left: 'Nghiệm', right: 'Làm đa thức bằng 0'}, {left: 'Hệ số', right: 'Phần số của đơn thức'}], explanation: 'Các định nghĩa cơ bản của biểu thức đại số.' },
+            
+            // Thông hiểu (7 câu: 3 trắc nghiệm, 2 điền khuyết, 2 ghép nối)
+            { id: 'a9', topic: 'algebra', level: 'thonghieu', type: 'multiple', question: 'Kết quả của phép tính $3x^2 + 5x^2$ là:', choices: ['$8x^4$', '$8x^2$', '$15x^2$', '$15x^4$'], answer: '$8x^2$', explanation: 'Cộng các hệ số, giữ nguyên phần biến: $3 + 5 = 8$.' },
+            { id: 'a10', topic: 'algebra', level: 'thonghieu', type: 'multiple', question: 'Bậc của đa thức $A = 3x^5 - 2x^2 + 1 - 3x^5$ là:', choices: ['$5$', '$2$', '$1$', '$0$'], answer: '$2$', explanation: 'Thu gọn: $3x^5 - 3x^5 = 0$, đa thức còn $-2x^2 + 1$, bậc cao nhất là 2.' },
+            { id: 'a11', topic: 'algebra', level: 'thonghieu', type: 'multiple', question: 'Giá trị của biểu thức $2x - 1$ tại $x = 3$ là:', choices: ['$2$', '$5$', '$6$', '$-5$'], answer: '$5$', explanation: 'Thay $x = 3$ vào: $2(3) - 1 = 6 - 1 = 5$.' },
+            { id: 'a12', topic: 'algebra', level: 'thonghieu', type: 'fill', question: 'Thu gọn đa thức $9x + 7x = $ ___ $x$', answer: '16', explanation: '$9 + 7 = 16$.' },
+            { id: 'a13', topic: 'algebra', level: 'thonghieu', type: 'fill', question: 'Bậc của đa thức $x^3 + 5x^4 - 2x + 7$ là ___', answer: '4', explanation: 'Số mũ lớn nhất của biến là 4.' },
+            { id: 'a14', topic: 'algebra', level: 'thonghieu', type: 'matching', question: 'Ghép đa thức với bậc của nó:', pairs: [{left: '$x^2+1$', right: 'Bậc 2'}, {left: '$5x^4-x$', right: 'Bậc 4'}, {left: '$7x$', right: 'Bậc 1'}, {left: '$15$', right: 'Bậc 0'}], explanation: 'Bậc là số mũ lớn nhất của x trong đa thức.' },
+            { id: 'a15', topic: 'algebra', level: 'thonghieu', type: 'matching', question: 'Ghép đa thức với nghiệm tương ứng:', pairs: [{left: '$x - 2$', right: '$2$'}, {left: '$2x - 4$', right: '$2$'}, {left: '$x + 1$', right: '$-1$'}, {left: '$3x$', right: '$0$'}], explanation: 'Giải phương trình $P(x) = 0$ để tìm nghiệm.' },
+
+            // Vận dụng (5 câu: 2 trắc nghiệm, 1 điền khuyết, 2 ghép nối)
+            { id: 'a16', topic: 'algebra', level: 'vandung', type: 'multiple', question: 'Tập nghiệm của đa thức $x^2 - 2x$ là:', choices: ['$0$', '$2$', '$0 \\text{ và } 2$', '$-2 \\text{ và } 0$'], answer: '$0 \\text{ và } 2$', explanation: '$x^2 - 2x = x(x-2) = 0 \\Rightarrow x = 0$ hoặc $x = 2$.' },
+            { id: 'a17', topic: 'algebra', level: 'vandung', type: 'multiple', question: 'Biết $P(x) = ax + 2$ có nghiệm $x=1$. Giá trị của $a$ là:', choices: ['$2$', '$-2$', '$1$', '$-1$'], answer: '$-2$', explanation: 'Thay $x=1$ vào $P(x)=0$: $a(1) + 2 = 0 \\Rightarrow a = -2$.' },
+            { id: 'a18', topic: 'algebra', level: 'vandung', type: 'fill', question: 'Cho $A(x) = x^2 - 4x + c$. Biết $A(2) = 0$, vậy $c = $ ___', answer: '4', explanation: '$2^2 - 4(2) + c = 0 \\Rightarrow 4 - 8 + c = 0 \\Rightarrow -4 + c = 0 \\Rightarrow c = 4$.' },
+            { id: 'a19', topic: 'algebra', level: 'vandung', type: 'matching', question: 'Thực hiện phép nhân và ghép nối:', pairs: [{left: '$x(x+1)$', right: '$x^2+x$'}, {left: '$2x(x-2)$', right: '$2x^2-4x$'}, {left: '$(x-1)(x+1)$', right: '$x^2-1$'}], explanation: 'Áp dụng quy tắc nhân đơn thức với đa thức, đa thức với đa thức.' },
+            { id: 'a20', topic: 'algebra', level: 'vandung', type: 'matching', question: 'Ghép biểu thức đã thu gọn:', pairs: [{left: '$(x^2+2x) - (x^2-x)$', right: '$3x$'}, {left: '$(2x^2+1) + (x^2-1)$', right: '$3x^2$'}, {left: '$x(x+2) - x^2$', right: '$2x$'}], explanation: 'Bỏ ngoặc và cộng trừ các đơn thức đồng dạng.' },
+
+            // ================= CHỦ ĐỀ 2: HÌNH HỌC (20 Câu) =================
+            // Nhận biết (8 câu: 5 trắc nghiệm, 2 điền khuyết, 1 ghép nối)
+            { id: 'g1', topic: 'geometry', level: 'nhanbiet', type: 'multiple', question: 'Tổng số đo ba góc trong một tam giác bằng:', choices: ['$90^\\circ$', '$180^\\circ$', '$360^\\circ$', '$100^\\circ$'], answer: '$180^\\circ$', explanation: 'Định lý cơ bản: Tổng ba góc của tam giác luôn bằng $180^\\circ$.' },
+            { id: 'g2', topic: 'geometry', level: 'nhanbiet', type: 'multiple', question: 'Tam giác có hai cạnh bằng nhau được gọi là:', choices: ['Tam giác vuông', 'Tam giác đều', 'Tam giác cân', 'Tam giác nhọn'], answer: 'Tam giác cân', explanation: 'Định nghĩa tam giác cân là tam giác có hai cạnh bằng nhau.' },
+            { id: 'g3', topic: 'geometry', level: 'nhanbiet', type: 'multiple', question: 'Trong tam giác vuông, cạnh đối diện với góc vuông gọi là:', choices: ['Cạnh góc vuông', 'Cạnh đáy', 'Cạnh huyền', 'Đường cao'], answer: 'Cạnh huyền', explanation: 'Cạnh huyền là cạnh lớn nhất trong tam giác vuông, đối diện góc $90^\\circ$.' },
+            { id: 'g4', topic: 'geometry', level: 'nhanbiet', type: 'multiple', question: 'Đoạn thẳng nối đỉnh của tam giác với trung điểm cạnh đối diện là:', choices: ['Đường cao', 'Đường trung tuyến', 'Đường phân giác', 'Đường trung trực'], answer: 'Đường trung tuyến', explanation: 'Trung tuyến đi qua trung điểm của cạnh đáy.' },
+            { id: 'g5', topic: 'geometry', level: 'nhanbiet', type: 'multiple', question: 'Giao điểm của 3 đường cao trong tam giác gọi là:', choices: ['Trọng tâm', 'Trực tâm', 'Tâm đường tròn', 'Đỉnh'], answer: 'Trực tâm', explanation: 'Trực tâm là giao điểm của ba đường cao.' },
+            { id: 'g6', topic: 'geometry', level: 'nhanbiet', type: 'fill', question: 'Tam giác đều có mỗi góc bằng ___ độ.', answer: '60', explanation: '$180^\\circ / 3 = 60^\\circ$.' },
+            { id: 'g7', topic: 'geometry', level: 'nhanbiet', type: 'fill', question: 'Tam giác vuông cân có hai góc nhọn bằng nhau và bằng ___ độ.', answer: '45', explanation: '$(180^\\circ - 90^\\circ) / 2 = 45^\\circ$.' },
+            { id: 'g8', topic: 'geometry', level: 'nhanbiet', type: 'matching', question: 'Ghép tên đường với tính chất:', pairs: [{left: 'Đường cao', right: 'Vuông góc cạnh đối diện'}, {left: 'Trung tuyến', right: 'Đi qua trung điểm'}, {left: 'Phân giác', right: 'Chia đôi góc'}], explanation: 'Các đường đồng quy cơ bản trong tam giác.' },
+
+            // Thông hiểu (7 câu: 3 trắc nghiệm, 2 điền khuyết, 2 ghép nối)
+            { id: 'g9', topic: 'geometry', level: 'thonghieu', type: 'multiple', question: 'Cho tam giác ABC có $\\widehat{A} = 50^\\circ, \\widehat{B} = 60^\\circ$. Số đo $\\widehat{C}$ là:', choices: ['$70^\\circ$', '$60^\\circ$', '$80^\\circ$', '$90^\\circ$'], answer: '$70^\\circ$', explanation: '$\\widehat{C} = 180^\\circ - (50^\\circ + 60^\\circ) = 70^\\circ$.' },
+            { id: 'g10', topic: 'geometry', level: 'thonghieu', type: 'multiple', question: 'Tam giác có ba cạnh là $3cm, 4cm, 5cm$ là tam giác gì?', choices: ['Tam giác đều', 'Tam giác cân', 'Tam giác vuông', 'Tam giác tù'], answer: 'Tam giác vuông', explanation: 'Theo định lý Pytago đảo: $3^2 + 4^2 = 9 + 16 = 25 = 5^2$.' },
+            { id: 'g11', topic: 'geometry', level: 'thonghieu', type: 'multiple', question: 'Bộ ba đoạn thẳng nào sau đây KHÔNG thể tạo thành một tam giác?', choices: ['$3, 4, 5$', '$2, 3, 6$', '$5, 6, 7$', '$4, 4, 4$'], answer: '$2, 3, 6$', explanation: 'Bất đẳng thức tam giác: $2 + 3 < 6$ (sai), tổng 2 cạnh phải lớn hơn cạnh còn lại.' },
+            { id: 'g12', topic: 'geometry', level: 'thonghieu', type: 'fill', question: 'Tam giác cân có góc ở đỉnh là $50^\\circ$. Một góc ở đáy sẽ bằng ___ độ.', answer: '65', explanation: '$(180^\\circ - 50^\\circ) / 2 = 130^\\circ / 2 = 65^\\circ$.' },
+            { id: 'g13', topic: 'geometry', level: 'thonghieu', type: 'fill', question: 'Tam giác vuông có một cạnh góc vuông là 6, cạnh kia là 8. Cạnh huyền bằng ___', answer: '10', explanation: '$\\sqrt{6^2 + 8^2} = \\sqrt{36 + 64} = \\sqrt{100} = 10$.' },
+            { id: 'g14', topic: 'geometry', level: 'thonghieu', type: 'matching', question: 'Ghép độ dài các cạnh với loại tam giác tương ứng:', pairs: [{left: '3, 4, 5', right: 'Vuông'}, {left: '5, 5, 5', right: 'Đều'}, {left: '4, 4, 6', right: 'Cân'}], explanation: 'Dựa vào tính chất cạnh để nhận diện tam giác.' },
+            { id: 'g15', topic: 'geometry', level: 'thonghieu', type: 'matching', question: 'Ghép giao điểm với tên gọi:', pairs: [{left: '3 đường cao', right: 'Trực tâm'}, {left: '3 trung tuyến', right: 'Trọng tâm'}, {left: '3 phân giác', right: 'Tâm đường tròn nội tiếp'}], explanation: 'Tính chất đồng quy của các đường trong tam giác.' },
+
+            // Vận dụng (5 câu: 2 trắc nghiệm, 1 điền khuyết, 2 ghép nối)
+            { id: 'g16', topic: 'geometry', level: 'vandung', type: 'multiple', question: 'Giao điểm của 3 đường trung tuyến (trọng tâm) chia mỗi trung tuyến theo tỉ lệ nào kể từ đỉnh?', choices: ['$1/2$', '$2/3$', '$1/3$', '$3/4$'], answer: '$2/3$', explanation: 'Khoảng cách từ trọng tâm đến đỉnh bằng $2/3$ độ dài đường trung tuyến đó.' },
+            { id: 'g17', topic: 'geometry', level: 'vandung', type: 'multiple', question: 'Cho tam giác cân ABC có AB=AC=5cm, BC=8cm. Đường cao AH xuất phát từ A có độ dài là:', choices: ['$3cm$', '$4cm$', '$5cm$', '$6cm$'], answer: '$3cm$', explanation: 'H là trung điểm BC nên $BH=4cm$. Theo Pytago $\\triangle ABH$: $AH = \\sqrt{5^2 - 4^2} = 3cm$.' },
+            { id: 'g18', topic: 'geometry', level: 'vandung', type: 'fill', question: 'Tam giác ABC có chu vi 24cm, các cạnh tỉ lệ với 3:4:5. Cạnh lớn nhất dài ___ cm.', answer: '10', explanation: '$x/3 = y/4 = z/5 = 24/12 = 2$. Cạnh lớn nhất $z = 5 \\times 2 = 10$.' },
+            { id: 'g19', topic: 'geometry', level: 'vandung', type: 'matching', question: 'Ghép góc với cạnh đối diện tương ứng (Biết $\\widehat{A} > \\widehat{B} > \\widehat{C}$):', pairs: [{left: 'Góc A', right: 'Cạnh lớn nhất'}, {left: 'Góc C', right: 'Cạnh nhỏ nhất'}, {left: 'Góc B', right: 'Cạnh trung bình'}], explanation: 'Trong một tam giác, góc lớn hơn thì cạnh đối diện lớn hơn.' },
+            { id: 'g20', topic: 'geometry', level: 'vandung', type: 'matching', question: 'Ghép cặp các tam giác bằng nhau (theo trường hợp C-C-C):', pairs: [{left: 'AB=DE, AC=DF, BC=EF', right: '$\\triangle ABC = \\triangle DEF$'}, {left: 'AB=DF, AC=DE, BC=EF', right: '$\\triangle ABC = \\triangle DFE$'}], explanation: 'Viết đúng thứ tự các đỉnh tương ứng.' },
+
+            // ================= CHỦ ĐỀ 3: XÁC SUẤT (20 Câu) =================
+            // Nhận biết (8 câu: 5 trắc nghiệm, 2 điền khuyết, 1 ghép nối)
+            { id: 's1', topic: 'statistics', level: 'nhanbiet', type: 'multiple', question: 'Biến cố chắc chắn có xác suất bằng bao nhiêu?', choices: ['$0$', '$0.5$', '$1$', '$100$'], answer: '$1$', explanation: 'Biến cố chắc chắn luôn xảy ra, xác suất là $1$ (hoặc $100\\%$).' },
+            { id: 's2', topic: 'statistics', level: 'nhanbiet', type: 'multiple', question: 'Gieo một con xúc xắc đồng chất. Có bao nhiêu kết quả có thể xảy ra?', choices: ['$4$', '$5$', '$6$', '$8$'], answer: '$6$', explanation: 'Xúc xắc có 6 mặt đánh số từ 1 đến 6.' },
+            { id: 's3', topic: 'statistics', level: 'nhanbiet', type: 'multiple', question: 'Tung một đồng xu cân đối, xác suất xuất hiện mặt Sấp là:', choices: ['$1$', '$\\frac{1}{2}$', '$\\frac{1}{3}$', '$0$'], answer: '$\\frac{1}{2}$', explanation: 'Có 2 kết quả là Sấp và Ngửa, khả năng như nhau nên là $1/2$.' },
+            { id: 's4', topic: 'statistics', level: 'nhanbiet', type: 'multiple', question: 'Rút 1 thẻ từ hộp có 5 thẻ xanh và 5 thẻ đỏ. Biến cố "Rút được thẻ xanh" là:', choices: ['Chắc chắn', 'Không thể', 'Ngẫu nhiên', 'Hiển nhiên'], answer: 'Ngẫu nhiên', explanation: 'Vì có thể rút được xanh hoặc đỏ.' },
+            { id: 's5', topic: 'statistics', level: 'nhanbiet', type: 'multiple', question: 'Biến cố "Mặt trời mọc ở đằng Tây" là biến cố gì?', choices: ['Chắc chắn', 'Không thể', 'Ngẫu nhiên', 'Có thể'], answer: 'Không thể', explanation: 'Mặt trời luôn mọc đằng Đông nên đây là biến cố không thể (xác suất = 0).' },
+            { id: 's6', topic: 'statistics', level: 'nhanbiet', type: 'fill', question: 'Xác suất của một biến cố không thể bằng ___', answer: '0', explanation: 'Không bao giờ xảy ra nên xác suất bằng 0.' },
+            { id: 's7', topic: 'statistics', level: 'nhanbiet', type: 'fill', question: 'Nếu một sự kiện chắc chắn xảy ra, xác suất của nó là ___', answer: '1', explanation: 'Đại diện cho 100%.' },
+            { id: 's8', topic: 'statistics', level: 'nhanbiet', type: 'matching', question: 'Ghép khái niệm:', pairs: [{left: 'Xác suất = 1', right: 'Biến cố chắc chắn'}, {left: 'Xác suất = 0', right: 'Biến cố không thể'}, {left: 'Xác suất = 1/2', right: 'Đồng xu mặt sấp'}], explanation: 'Các mức độ của xác suất.' },
+
+            // Thông hiểu (7 câu: 3 trắc nghiệm, 2 điền khuyết, 2 ghép nối)
+            { id: 's9', topic: 'statistics', level: 'thonghieu', type: 'multiple', question: 'Gieo một xúc xắc, xác suất xuất hiện mặt có số chấm chẵn là:', choices: ['$\\frac{1}{6}$', '$\\frac{1}{3}$', '$\\frac{1}{2}$', '$\\frac{2}{3}$'], answer: '$\\frac{1}{2}$', explanation: 'Các số chẵn là $2, 4, 6$ (3 mặt). Xác suất = $3/6 = 1/2$.' },
+            { id: 's10', topic: 'statistics', level: 'thonghieu', type: 'multiple', question: 'Hộp có 10 bóng xanh, 10 bóng vàng. Lấy ngẫu nhiên 1 bóng. Xác suất lấy được bóng xanh là:', choices: ['$\\frac{1}{10}$', '$\\frac{1}{20}$', '$\\frac{1}{2}$', '$1$'], answer: '$\\frac{1}{2}$', explanation: 'Số bóng xanh là $10$, tổng số bóng là $20$. Xác suất = $10/20 = 1/2$.' },
+            { id: 's11', topic: 'statistics', level: 'thonghieu', type: 'multiple', question: 'Chọn ngẫu nhiên 1 số tự nhiên từ $1$ đến $10$. Xác suất chọn được số lớn hơn 7 là:', choices: ['$\\frac{3}{10}$', '$\\frac{4}{10}$', '$\\frac{7}{10}$', '$\\frac{2}{10}$'], answer: '$\\frac{3}{10}$', explanation: 'Các số lớn hơn 7 là $8, 9, 10$ (có 3 số). Xác suất là $3/10$.' },
+            { id: 's12', topic: 'statistics', level: 'thonghieu', type: 'fill', question: 'Gieo xúc xắc, xác suất ra mặt 5 chấm là 1/___', answer: '6', explanation: 'Mặt 5 chỉ có 1 mặt trong tổng số 6 mặt.' },
+            { id: 's13', topic: 'statistics', level: 'thonghieu', type: 'fill', question: 'Lớp có 20 nam và 20 nữ. Xác suất gọi trúng bạn nữ là 1/___', answer: '2', explanation: '$20/40 = 1/2$.' },
+            { id: 's14', topic: 'statistics', level: 'thonghieu', type: 'matching', question: 'Gieo xúc xắc, ghép biến cố với xác suất:', pairs: [{left: 'Mặt lẻ', right: '1/2'}, {left: 'Mặt 6', right: '1/6'}, {left: 'Mặt < 3', right: '1/3'}], explanation: 'Mặt lẻ (1,3,5), Mặt 6 (6), Mặt < 3 (1,2).' },
+            { id: 's15', topic: 'statistics', level: 'thonghieu', type: 'matching', question: 'Hộp có 3 đỏ, 2 xanh. Rút 1 viên:', pairs: [{left: 'Xác suất Đỏ', right: '3/5'}, {left: 'Xác suất Xanh', right: '2/5'}], explanation: 'Tổng số viên là 5.' },
+
+            // Vận dụng (5 câu: 2 trắc nghiệm, 1 điền khuyết, 2 ghép nối)
+            { id: 's16', topic: 'statistics', level: 'vandung', type: 'multiple', question: 'Gieo xúc xắc 1 lần. Xác suất để xuất hiện mặt có số chấm là số nguyên tố là:', choices: ['$\\frac{1}{2}$', '$\\frac{1}{3}$', '$\\frac{2}{3}$', '$\\frac{1}{6}$'], answer: '$\\frac{1}{2}$', explanation: 'Số nguyên tố trên xúc xắc: $2, 3, 5$ (3 kết quả). Xác suất $3/6 = 1/2$.' },
+            { id: 's17', topic: 'statistics', level: 'vandung', type: 'multiple', question: 'Trong hộp có bi đánh số từ 1 đến 20. Xác suất rút được viên bi chia hết cho 5 là:', choices: ['$\\frac{1}{4}$', '$\\frac{1}{5}$', '$\\frac{1}{20}$', '$\\frac{4}{5}$'], answer: '$\\frac{1}{5}$', explanation: 'Các số chia hết cho 5: $5, 10, 15, 20$ (4 số). Xác suất $4/20 = 1/5$.' },
+            { id: 's18', topic: 'statistics', level: 'vandung', type: 'fill', question: 'Gieo đồng thời 2 đồng xu. Xác suất để cả 2 mặt cùng Sấp là 1/___', answer: '4', explanation: 'Các kết quả: SS, SN, NS, NN. Chỉ có 1 kết quả SS. Xác suất $1/4$.' },
+            { id: 's19', topic: 'statistics', level: 'vandung', type: 'matching', question: 'Hộp có 5 bi xanh, 3 bi đỏ, 2 bi vàng. Rút 1 bi:', pairs: [{left: 'Xanh', right: '5/10'}, {left: 'Đỏ', right: '3/10'}, {left: 'Không phải vàng', right: '8/10'}], explanation: 'Tổng = 10. Không vàng = Xanh + Đỏ = 8.' },
+            { id: 's20', topic: 'statistics', level: 'vandung', type: 'matching', question: 'Chọn ngẫu nhiên 1 số từ 1 đến 10:', pairs: [{left: 'Số chẵn', right: '1/2'}, {left: 'Chia hết cho 3', right: '3/10'}, {left: 'Lớn hơn 8', right: '2/10'}], explanation: 'Chẵn (2,4,6,8,10). Chia 3 (3,6,9). Lớn hơn 8 (9,10).' }
+        ];
+
+        // --- HELPER FUNCTIONS ---
+        const useMathJax = (dependency) => {
+            useEffect(() => {
+                if (window.MathJax && window.MathJax.typesetPromise) {
+                    window.MathJax.typesetPromise().catch((err) => console.log(err.message));
+                }
+            }, [dependency]);
+        };
+
+        const shuffleArray = (array) => {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        };
+
+        const generateQuiz = (mode, topicId = null) => {
+            let pool = topicId ? questionsData.filter(q => q.topic === topicId) : questionsData;
+            
+            if (mode === 'quick') {
+                // Mix: 4 Nhận biết, 3 Thông hiểu, 3 Vận dụng
+                const nb = shuffleArray(pool.filter(q => q.level === 'nhanbiet')).slice(0, 4);
+                const th = shuffleArray(pool.filter(q => q.level === 'thonghieu')).slice(0, 3);
+                const vd = shuffleArray(pool.filter(q => q.level === 'vandung')).slice(0, 3);
+                return shuffleArray([...nb, ...th, ...vd]);
+            } else {
+                // Topic mode: 20 questions (8 nb, 7 th, 5 vd) - since our DB exactly matches this per topic, we just shuffle the topic questions
+                return shuffleArray(pool);
+            }
+        };
+
+        // --- COMPONENTS ---
+        
+        const TagLevel = ({ level }) => {
+            const config = {
+                'nhanbiet': { label: '🟢 Nhận biết', cls: 'bg-green-100 text-green-700 border-green-300' },
+                'thonghieu': { label: '🟡 Thông hiểu', cls: 'bg-yellow-100 text-yellow-700 border-yellow-300' },
+                'vandung': { label: '🔴 Vận dụng', cls: 'bg-red-100 text-red-700 border-red-300' }
+            };
+            const c = config[level] || config['nhanbiet'];
+            return (
+                <span className={`px-3 py-1 text-sm font-bold rounded-full border ${c.cls}`}>
+                    {c.label}
+                </span>
+            );
+        };
+
+        const Button = ({ children, onClick, variant = 'primary', className = '', disabled=false }) => {
+            const baseStyle = "font-bold py-3 px-6 rounded-2xl transition-transform active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed";
+            const variants = {
+                primary: "bg-accent text-white shadow-[0px_4px_0px_0px_#C92A54] hover:bg-[#E03A6A]",
+                secondary: "bg-secondary text-primary shadow-[0px_4px_0px_0px_#D49B00] hover:bg-[#E5AA00]",
+                outline: "bg-white text-primary border-2 border-primary shadow-brutal hover:bg-gray-50"
+            };
+            return (
+                <button disabled={disabled} className={`${baseStyle} ${variants[variant]} ${className}`} onClick={onClick}>
+                    {children}
+                </button>
+            );
+        }
+
+        // 1. Multiple Choice
+        const MultipleChoice = ({ question, onAnswer, currentAnswer, disabled }) => {
+            return (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+                    {question.choices.map((choice, idx) => {
+                        const isSelected = currentAnswer === choice;
+                        return (
+                            <div 
+                                key={idx}
+                                onClick={() => !disabled && onAnswer(choice)}
+                                className={`latex-container p-4 border-2 rounded-2xl cursor-pointer text-center text-lg font-semibold transition-all
+                                    ${isSelected ? 'bg-blue-100 border-primary shadow-brutal' : 'bg-white border-gray-200 hover:border-blue-300'}
+                                    ${disabled && !isSelected ? 'opacity-50' : ''}
+                                `}
+                            >
+                                {choice}
+                            </div>
+                        )
+                    })}
+                </div>
+            );
+        };
+
+        // 2. Fill in the Blank
+        const FillBlank = ({ question, onAnswer, currentAnswer, disabled }) => {
+            const [val, setVal] = useState(currentAnswer || '');
+            useEffect(() => { setVal(currentAnswer || ''); }, [currentAnswer]);
+            
+            const parts = question.question.split('___');
+            
+            return (
+                <div className="mt-6 text-xl font-bold text-primary flex flex-wrap items-center justify-center gap-2 latex-container">
+                    <span>{parts[0]}</span>
+                    <input 
+                        type="text" 
+                        value={val}
+                        disabled={disabled}
+                        onChange={(e) => {
+                            setVal(e.target.value);
+                            onAnswer(e.target.value.trim());
+                        }}
+                        className="w-24 text-center border-b-4 border-primary bg-blue-50 focus:outline-none focus:bg-blue-100 rounded-t-lg p-2"
+                        placeholder="?"
+                    />
+                    {parts[1] && <span>{parts[1]}</span>}
+                </div>
+            );
+        };
+
+        // 3. Matching
+        const Matching = ({ question, onAnswer, currentAnswer, disabled }) => {
+            const [leftItems, setLeftItems] = useState([]);
+            const [rightItems, setRightItems] = useState([]);
+            const [matches, setMatches] = useState(currentAnswer || {}); // { leftText: rightText }
+            const [selectedLeft, setSelectedLeft] = useState(null);
+
+            useEffect(() => {
+                setLeftItems(question.pairs.map(p => p.left));
+                setRightItems(shuffleArray(question.pairs.map(p => p.right)));
+                setMatches(currentAnswer || {});
+                setSelectedLeft(null);
+            }, [question]);
+
+            const handleLeftClick = (item) => {
+                if (disabled) return;
+                setSelectedLeft(item === selectedLeft ? null : item);
+            };
+
+            const handleRightClick = (item) => {
+                if (disabled || !selectedLeft) return;
+                const newMatches = { ...matches, [selectedLeft]: item };
+                // Remove right item if it was matched elsewhere
+                Object.keys(newMatches).forEach(k => {
+                    if (k !== selectedLeft && newMatches[k] === item) delete newMatches[k];
+                });
+                setMatches(newMatches);
+                setSelectedLeft(null);
+                onAnswer(newMatches); // Send up current mapping
+            };
+
+            return (
+                <div className="mt-6 flex gap-4 w-full">
+                    <div className="flex-1 flex flex-col gap-3">
+                        {leftItems.map((item, idx) => (
+                            <div 
+                                key={`l-${idx}`}
+                                onClick={() => handleLeftClick(item)}
+                                className={`latex-container p-3 border-2 rounded-xl cursor-pointer font-semibold text-center transition-all
+                                    ${matches[item] ? 'bg-green-100 border-green-400 opacity-70' : 
+                                      selectedLeft === item ? 'bg-blue-100 border-primary shadow-brutal-sm' : 'bg-white border-gray-300'}
+                                    ${disabled ? 'cursor-default' : ''}
+                                `}
+                            >
+                                {item}
+                            </div>
+                        ))}
+                    </div>
+                    <div className="flex-1 flex flex-col gap-3">
+                        {rightItems.map((item, idx) => {
+                            const isMatchedBy = Object.keys(matches).find(k => matches[k] === item);
+                            return (
+                                <div 
+                                    key={`r-${idx}`}
+                                    onClick={() => handleRightClick(item)}
+                                    className={`latex-container p-3 border-2 rounded-xl cursor-pointer font-semibold text-center transition-all
+                                        ${isMatchedBy ? 'bg-green-100 border-green-400 opacity-70' : 
+                                          selectedLeft ? 'bg-yellow-50 border-yellow-400 animate-pulse' : 'bg-white border-gray-300'}
+                                        ${disabled ? 'cursor-default' : ''}
+                                    `}
+                                >
+                                    {isMatchedBy ? <span className="text-xs text-green-700 block mb-1">Đã nối</span> : null}
+                                    {item}
+                                </div>
+                            )
+                        })}
+                    </div>
+                </div>
+            );
+        };
+
+        const QuizView = ({ questions, onComplete, onQuit }) => {
+            const [currentIndex, setCurrentIndex] = useState(0);
+            const [currentAnswer, setCurrentAnswer] = useState(null);
+            const [isChecked, setIsChecked] = useState(false);
+            const [isCorrect, setIsCorrect] = useState(false);
+            const [results, setResults] = useState([]); // Array of { q, isCorrect }
+
+            const q = questions[currentIndex];
+            useMathJax(q);
+
+            const handleCheck = () => {
+                let correct = false;
+                if (q.type === 'multiple') {
+                    correct = currentAnswer === q.answer;
+                } else if (q.type === 'fill') {
+                    // Normalize answer (remove spaces, lower case for safety, though math is usually strict)
+                    correct = currentAnswer && currentAnswer.toString().toLowerCase() === q.answer.toString().toLowerCase();
+                } else if (q.type === 'matching') {
+                    if (!currentAnswer) correct = false;
+                    else {
+                        const pairs = q.pairs;
+                        correct = pairs.every(p => currentAnswer[p.left] === p.right) && Object.keys(currentAnswer).length === pairs.length;
+                    }
+                }
+
+                setIsCorrect(correct);
+                setIsChecked(true);
+            };
+
+            const handleNext = () => {
+                const newResults = [...results, { q, isCorrect }];
+                if (currentIndex < questions.length - 1) {
+                    setResults(newResults);
+                    setCurrentIndex(currentIndex + 1);
+                    setCurrentAnswer(null);
+                    setIsChecked(false);
+                } else {
+                    onComplete(newResults);
+                }
+            };
+
+            const progress = ((currentIndex) / questions.length) * 100;
+
+            return (
+                <motion.div initial={{ opacity: 0, x: 50 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -50 }} className="w-full max-w-3xl mx-auto pb-10">
+                    {/* Header bar */}
+                    <div className="flex items-center justify-between mb-6">
+                        <button onClick={onQuit} className="text-gray-500 hover:text-red-500 font-bold flex items-center gap-1">
+                            <i className="ph ph-x-circle text-2xl"></i> Thoát
+                        </button>
+                        <div className="text-xl font-bold text-primary bg-blue-100 px-4 py-1 rounded-full border-2 border-primary">
+                            Câu {currentIndex + 1} / {questions.length}
+                        </div>
+                    </div>
+
+                    {/* Progress Bar */}
+                    <div className="w-full bg-gray-200 rounded-full h-4 mb-8 border-2 border-primary overflow-hidden relative">
+                        <div className="bg-secondary h-full transition-all duration-500" style={{ width: `${progress}%` }}></div>
+                    </div>
+
+                    {/* Question Card */}
+                    <div className="bg-white rounded-3xl shadow-brutal border-4 border-primary p-6 md:p-8">
+                        <div className="flex justify-between items-start mb-4">
+                            <TagLevel level={q.level} />
+                            {q.type === 'matching' && <span className="text-sm font-bold text-purple-600 bg-purple-100 px-2 py-1 rounded-md">Nối cột</span>}
+                        </div>
+                        
+                        {q.type !== 'fill' && (
+                            <h2 className="text-2xl font-bold text-primary mb-6 latex-container">{q.question}</h2>
+                        )}
+
+                        {/* Interactive Area */}
+                        {q.type === 'multiple' && <MultipleChoice question={q} onAnswer={setCurrentAnswer} currentAnswer={currentAnswer} disabled={isChecked} />}
+                        {q.type === 'fill' && <FillBlank question={q} onAnswer={setCurrentAnswer} currentAnswer={currentAnswer} disabled={isChecked} />}
+                        {q.type === 'matching' && <Matching question={q} onAnswer={setCurrentAnswer} currentAnswer={currentAnswer} disabled={isChecked} />}
+
+                        {/* Feedback Area */}
+                        <AnimatePresence>
+                            {isChecked && (
+                                <motion.div 
+                                    initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
+                                    className={`mt-8 p-4 rounded-2xl border-2 ${isCorrect ? 'bg-green-100 border-green-500 text-green-800' : 'bg-red-100 border-red-500 text-red-800'}`}
+                                >
+                                    <h3 className="text-xl font-bold mb-2 flex items-center gap-2">
+                                        {isCorrect ? <><i className="ph-fill ph-check-circle text-2xl"></i> Tuyệt vời! Đúng rồi 🎉</> : <><i className="ph-fill ph-x-circle text-2xl"></i> Rất tiếc, sai rồi 😢</>}
+                                    </h3>
+                                    <div className="latex-container font-medium">
+                                        <span className="font-bold">Giải thích:</span> {q.explanation}
+                                    </div>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
+                        
+                        {/* Actions */}
+                        <div className="mt-8 flex justify-end">
+                            {!isChecked ? (
+                                <Button onClick={handleCheck} disabled={currentAnswer === null || (typeof currentAnswer === 'object' && Object.keys(currentAnswer).length !== q.pairs.length)}>
+                                    Kiểm tra <i className="ph-bold ph-arrow-right ml-1"></i>
+                                </Button>
+                            ) : (
+                                <Button onClick={handleNext} variant="secondary">
+                                    {currentIndex < questions.length - 1 ? 'Tiếp tục' : 'Xem kết quả'} <i className="ph-bold ph-caret-double-right ml-1"></i>
+                                </Button>
+                            )}
+                        </div>
+                    </div>
+                </motion.div>
+            )
+        };
+
+        const ResultView = ({ results, onHome }) => {
+            const [studentName, setStudentName] = useState('');
+            const [isSubmitting, setIsSubmitting] = useState(false);
+            const [submitStatus, setSubmitStatus] = useState(null); // 'success' | 'error' | 'empty_name' | null
+
+            useEffect(() => {
+                // Confetti effect
+                const duration = 3 * 1000;
+                const end = Date.now() + duration;
+                (function frame() {
+                    confetti({ particleCount: 5, angle: 60, spread: 55, origin: { x: 0 }, colors: ['#173B73', '#F7B801', '#FF4F81'] });
+                    confetti({ particleCount: 5, angle: 120, spread: 55, origin: { x: 1 }, colors: ['#173B73', '#F7B801', '#FF4F81'] });
+                    if (Date.now() < end) requestAnimationFrame(frame);
+                }());
+            }, []);
+
+            const total = results.length;
+            const correct = results.filter(r => r.isCorrect).length;
+            const score = Math.round((correct / total) * 10);
+            
+            let stars = 0;
+            if (correct === total) stars = 3;
+            else if (correct >= total * 0.7) stars = 2;
+            else if (correct >= total * 0.4) stars = 1;
+
+            const stats = {
+                nhanbiet: { total: 0, correct: 0 },
+                thonghieu: { total: 0, correct: 0 },
+                vandung: { total: 0, correct: 0 },
+            };
+
+            results.forEach(r => {
+                stats[r.q.level].total++;
+                if (r.isCorrect) stats[r.q.level].correct++;
+            });
+
+            const handleSubmitScore = async () => {
+                if (!studentName.trim()) {
+                    setSubmitStatus('empty_name');
+                    return;
+                }
+                setIsSubmitting(true);
+                setSubmitStatus(null);
+                
+                // THAY LINK WEB APP BẠN VỪA COPY VÀO ĐÂY:
+                const scriptURL = 'https://script.google.com/macros/s/AKfycbwN3leXmZbqpVVRbbwZGTe0WJFhBfxf-CE3ekhCktwyTdy9F0vAXlKylOgZ6VgOIIgp/exec';
+                
+                const formData = new FormData();
+                formData.append('name', studentName);
+                formData.append('score', score);
+                formData.append('correct', correct);
+                formData.append('total', total);
+
+                try {
+                    const response = await fetch(scriptURL, { method: 'POST', body: formData });
+                    if(response.ok || response.type === 'opaque') {
+                        setSubmitStatus('success');
+                    } else {
+                        setSubmitStatus('error');
+                    }
+                } catch (error) {
+                    console.error('Error!', error.message);
+                    setSubmitStatus('error');
+                }
+                setIsSubmitting(false);
+            };
+
+            return (
+                <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="w-full max-w-2xl mx-auto text-center mt-10">
+                    <h1 className="text-4xl font-extrabold text-primary mb-2">🎉 Hoàn thành! 🎉</h1>
+                    <p className="text-xl font-bold text-gray-600 mb-8">Bạn đã làm rất tốt!</p>
+
+                    <div className="bg-white rounded-3xl shadow-brutal border-4 border-primary p-8 mb-8 relative overflow-hidden">
+                        <div className="flex justify-center gap-4 mb-6">
+                            {[1, 2, 3].map(i => (
+                                <motion.i 
+                                    key={i}
+                                    initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: i * 0.3 }}
+                                    className={`ph-fill ph-star text-6xl ${i <= stars ? 'text-secondary drop-shadow-md' : 'text-gray-300'}`}
+                                ></motion.i>
+                            ))}
+                        </div>
+                        
+                        <div className="text-6xl font-black text-accent mb-2">{score} <span className="text-3xl text-gray-400">/ 10</span></div>
+                        <div className="text-lg font-bold text-gray-500 mb-8">({correct} đúng / {total} câu)</div>
+
+                        <div className="grid grid-cols-3 gap-4 text-left">
+                            <div className="bg-green-50 p-3 rounded-xl border-2 border-green-200">
+                                <div className="text-xs font-bold text-green-600 uppercase mb-1">Nhận biết</div>
+                                <div className="text-lg font-bold text-green-800">{stats.nhanbiet.correct}/{stats.nhanbiet.total}</div>
+                            </div>
+                            <div className="bg-yellow-50 p-3 rounded-xl border-2 border-yellow-200">
+                                <div className="text-xs font-bold text-yellow-600 uppercase mb-1">Thông hiểu</div>
+                                <div className="text-lg font-bold text-yellow-800">{stats.thonghieu.correct}/{stats.thonghieu.total}</div>
+                            </div>
+                            <div className="bg-red-50 p-3 rounded-xl border-2 border-red-200">
+                                <div className="text-xs font-bold text-red-600 uppercase mb-1">Vận dụng</div>
+                                <div className="text-lg font-bold text-red-800">{stats.vandung.correct}/{stats.vandung.total}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* FORM GỬI ĐIỂM */}
+                    <div className="bg-white rounded-3xl shadow-brutal border-4 border-primary p-6 mb-8">
+                        <h3 className="text-xl font-bold text-primary mb-4">Lưu lại kết quả của bạn nhé!</h3>
+                        
+                        {submitStatus === 'empty_name' && (
+                            <div className="text-red-500 font-bold mb-3 animate-pulse">Vui lòng nhập tên của bạn trước khi gửi!</div>
+                        )}
+                        {submitStatus === 'error' && (
+                            <div className="text-red-500 font-bold mb-3">Có lỗi xảy ra, chưa thể gửi điểm. Hãy thử lại!</div>
+                        )}
+
+                        {submitStatus === 'success' ? (
+                            <div className="text-green-600 font-bold text-xl flex items-center justify-center gap-2">
+                                <i className="ph-fill ph-check-circle text-3xl"></i> Đã lưu điểm thành công!
+                            </div>
+                        ) : (
+                            <div className="flex flex-col md:flex-row gap-4 items-center justify-center">
+                                <input 
+                                    type="text" 
+                                    placeholder="Nhập tên của bạn..." 
+                                    value={studentName}
+                                    onChange={(e) => {
+                                        setStudentName(e.target.value);
+                                        if(submitStatus === 'empty_name') setSubmitStatus(null);
+                                    }}
+                                    className="border-2 border-gray-300 rounded-xl px-4 py-3 text-lg w-full md:w-64 focus:outline-none focus:border-primary focus:shadow-brutal-sm transition-all"
+                                    disabled={isSubmitting}
+                                />
+                                <Button onClick={handleSubmitScore} disabled={isSubmitting} className="w-full md:w-auto">
+                                    {isSubmitting ? 'Đang gửi...' : 'Gửi điểm'} <i className="ph-bold ph-paper-plane-tilt ml-1"></i>
+                                </Button>
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="flex justify-center gap-4">
+                        <Button onClick={onHome} className="w-full max-w-xs text-xl">
+                            <i className="ph-bold ph-house mr-2"></i> Về Trang Chủ
+                        </Button>
+                    </div>
+                </motion.div>
+            );
+        };
+
+        const TheoryView = ({ topicId, onBack, onStart }) => {
+            const topic = topicsMeta.find(t => t.id === topicId);
+            
+            return (
+                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-4xl mx-auto pb-10">
+                    <button onClick={onBack} className="text-gray-500 hover:text-primary font-bold flex items-center gap-2 mb-6">
+                        <i className="ph-bold ph-arrow-left text-xl"></i> Quay lại
+                    </button>
+                    
+                    <div className="bg-white rounded-3xl shadow-brutal border-4 border-primary p-8 mb-8">
+                        <div className="flex items-center gap-4 mb-6 border-b-2 border-gray-100 pb-6">
+                            <div className={`w-16 h-16 rounded-2xl flex items-center justify-center text-4xl ${topic.color}`}>
+                                <i className={`ph-fill ${topic.icon}`}></i>
+                            </div>
+                            <div>
+                                <h2 className="text-3xl font-extrabold text-primary">{topic.title}</h2>
+                                <p className="text-gray-500 font-semibold">Ôn tập toàn diện 20 câu</p>
+                            </div>
+                        </div>
+
+                        <h3 className="text-xl font-bold text-accent mb-4 flex items-center gap-2">
+                            <i className="ph-fill ph-lightbulb"></i> LÝ THUYẾT NHANH
+                        </h3>
+                        <ul className="space-y-3 mb-8">
+                            {topic.theory.map((item, idx) => (
+                                <li key={idx} className="flex gap-3 text-lg text-gray-700 font-medium">
+                                    <i className="ph-fill ph-check-circle text-green-500 mt-1"></i>
+                                    <span>{item}</span>
+                                </li>
+                            ))}
+                        </ul>
+
+                        <div className="flex justify-center">
+                            <Button onClick={() => onStart(topicId)} className="text-2xl px-10 py-4 w-full md:w-auto animate-bounce">
+                                Bắt Đầu Làm Bài <i className="ph-bold ph-play ml-2"></i>
+                            </Button>
+                        </div>
+                    </div>
+                </motion.div>
+            )
+        }
+
+        const HomeView = ({ onStartQuick, onSelectTopic }) => {
+            return (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-5xl mx-auto pb-20">
+                    {/* Hero Section */}
+                    <div className="text-center mt-10 mb-16 relative">
+                        <div className="absolute top-0 left-10 text-6xl opacity-20 text-accent animate-spin-slow"><i className="ph-fill ph-star"></i></div>
+                        <div className="absolute top-10 right-10 text-6xl opacity-20 text-secondary animate-bounce"><i className="ph-fill ph-triangle"></i></div>
+                        
+                        <h1 className="text-6xl md:text-7xl font-black text-primary mb-4 drop-shadow-sm">MATH7 <span className="text-accent">HERO</span></h1>
+                        <h2 className="text-2xl md:text-3xl font-bold text-gray-700 mb-2">Ôn tập cuối kỳ II Toán lớp 7</h2>
+                        <p className="text-xl text-gray-500 font-semibold italic mb-10">"Học vui – Làm bài – Chinh phục điểm cao"</p>
+                        
+                        <Button onClick={onStartQuick} className="text-2xl md:text-3xl px-12 py-5 animate-pulse">
+                            BẮT ĐẦU HỌC NGAY
+                        </Button>
+                        <p className="mt-4 text-sm font-bold text-gray-400">Sinh ngẫu nhiên 10 câu từ mọi chủ đề</p>
+                    </div>
+
+                    {/* Topics Grid */}
+                    <div className="px-4">
+                        <h3 className="text-2xl font-black text-primary mb-6 flex items-center gap-2">
+                            <i className="ph-fill ph-books"></i> Chọn chủ đề ôn tập
+                        </h3>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            {topicsMeta.map((topic) => (
+                                <motion.div 
+                                    whileHover={{ y: -10 }}
+                                    key={topic.id} 
+                                    className="bg-white rounded-3xl p-6 border-4 border-primary shadow-brutal flex flex-col justify-between"
+                                >
+                                    <div>
+                                        <div className={`w-14 h-14 rounded-2xl flex items-center justify-center text-3xl mb-4 ${topic.color}`}>
+                                            <i className={`ph-fill ${topic.icon}`}></i>
+                                        </div>
+                                        <h4 className="text-xl font-bold text-primary mb-2">{topic.title}</h4>
+                                        <p className="text-gray-500 font-semibold mb-6">20 câu hỏi tương tác</p>
+                                    </div>
+                                    <Button variant="outline" onClick={() => onSelectTopic(topic.id)} className="w-full">
+                                        Học lý thuyết & Làm bài
+                                    </Button>
+                                </motion.div>
+                            ))}
+                        </div>
+                    </div>
+                </motion.div>
+            );
+        };
+
+        const App = () => {
+            const [view, setView] = useState('home'); // home, theory, quiz, result
+            const [selectedTopic, setSelectedTopic] = useState(null);
+            const [quizQuestions, setQuizQuestions] = useState([]);
+            const [results, setResults] = useState([]);
+
+            const handleStartQuick = () => {
+                const qs = generateQuiz('quick');
+                setQuizQuestions(qs);
+                setView('quiz');
+            };
+
+            const handleSelectTopic = (topicId) => {
+                setSelectedTopic(topicId);
+                setView('theory');
+            };
+
+            const handleStartTopicQuiz = (topicId) => {
+                const qs = generateQuiz('topic', topicId);
+                setQuizQuestions(qs);
+                setView('quiz');
+            };
+
+            const handleQuizComplete = (finalResults) => {
+                setResults(finalResults);
+                setView('result');
+            };
+
+            const handleHome = () => {
+                setView('home');
+                setSelectedTopic(null);
+                setQuizQuestions([]);
+                setResults([]);
+            };
+
+            return (
+                <div className="min-h-screen pt-8 px-4 font-sans selection:bg-accent selection:text-white relative">
+                    {/* Decorative Background Elements */}
+                    <div className="fixed top-[-50px] left-[-50px] w-64 h-64 bg-yellow-200 rounded-full mix-blend-multiply filter blur-3xl opacity-50 z-0"></div>
+                    <div className="fixed bottom-[-50px] right-[-50px] w-80 h-80 bg-blue-200 rounded-full mix-blend-multiply filter blur-3xl opacity-50 z-0"></div>
+
+                    <div className="relative z-10">
+                        {view === 'home' && <HomeView onStartQuick={handleStartQuick} onSelectTopic={handleSelectTopic} />}
+                        {view === 'theory' && <TheoryView topicId={selectedTopic} onBack={handleHome} onStart={handleStartTopicQuiz} />}
+                        {view === 'quiz' && <QuizView questions={quizQuestions} onComplete={handleQuizComplete} onQuit={handleHome} />}
+                        {view === 'result' && <ResultView results={results} onHome={handleHome} />}
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
